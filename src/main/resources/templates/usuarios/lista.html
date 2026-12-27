@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ferretería Ricardo | Usuarios</title>
+    <link href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    <main class="container page-content">
+        <section class="work-header mb-4"><div class="row align-items-center g-3"><div class="col-md-8"><h1 class="h3 section-title mb-2">Administración de usuarios</h1><p class="mb-0 text-muted">Usuarios registrados en el sistema.</p></div><div class="col-md-4 text-md-end"><a href="/usuarios/perfiles" class="btn btn-outline-primary">Permisos por perfil</a></div></div></section>
+        <div class="alert alert-success" th:if="${mensaje}" th:text="${mensaje}"></div>
+        <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
+        <section class="section-box p-4">
+            <div class="table-responsive">
+                <table class="table table-striped align-middle">
+                    <thead class="table-dark"><tr><th>DNI</th><th>Nombre</th><th>Usuario</th><th>Perfil</th><th>Estado</th><th>Acciones</th></tr></thead>
+                    <tbody>
+                        <tr th:each="usuario : ${usuarios}">
+                            <td th:text="${usuario.dni}"></td>
+                            <td th:text="${usuario.nombres + ' ' + usuario.apellidos}"></td>
+                            <td th:text="${usuario.usuario}"></td>
+                            <td><span class="badge bg-secondary" th:text="${usuario.perfil}"></span></td>
+                            <td><span class="badge" th:classappend="${usuario.estado == 'Activo'} ? ' bg-success' : ' bg-danger'" th:text="${usuario.estado}"></span></td>
+                            <td class="text-nowrap">
+                                <a class="btn btn-sm btn-outline-primary" th:href="${'/usuarios/editar/' + usuario.idusuario}">Editar</a>
+                                <form class="d-inline" action="/usuarios/estado" method="post" onsubmit="return confirm('¿Desea cambiar el estado de esta cuenta?')">
+                                    <input type="hidden" name="idusuario" th:value="${usuario.idusuario}">
+                                    <input type="hidden" name="estado" th:value="${usuario.estado == 'Activo' ? 'Inactivo' : 'Activo'}">
+                                    <button class="btn btn-sm btn-outline-danger" type="submit" th:text="${usuario.estado == 'Activo' ? 'Dar de baja' : 'Activar'}"></button>
+                                </form>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(usuarios)}"><td colspan="6" class="text-center text-muted">No hay usuarios registrados.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+    <script src="/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/app.js"></script>
+</body>
+</html>

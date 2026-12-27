@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ferretería Ricardo | Ventas</title>
+    <link href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+    <main class="container page-content">
+        <section class="work-header mb-4">
+            <div class="row align-items-center g-3">
+                <div class="col-lg-8">
+                    <h1 class="h3 section-title mb-2">Ventas</h1>
+                    <p class="mb-0 text-muted">Escriba, elija un producto de la lista previa y agréguelo a la venta.</p>
+                </div>
+                <div class="col-lg-4 text-lg-end">
+                    <a href="/ventas" class="btn btn-outline-primary">Historial de ventas</a>
+                </div>
+            </div>
+        </section>
+
+        <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
+
+        <form action="/ventas/guardar" method="post" onsubmit="if (!document.getElementById('clienteVentaSeleccionado').value) { alert('Busque y elija un cliente de la lista.'); return false; } if (document.getElementById('requiereEntrega') && document.getElementById('requiereEntrega').checked && !document.getElementById('direccionEntrega').value.trim()) { alert('Ingrese la dirección del delivery.'); return false; } if (!document.querySelector('#productosVentaEnlistados tr[data-id]')) { alert('Agregue al menos un producto.'); return false; } return confirm('¿Desea registrar esta venta?')">
+            <input type="hidden" name="codigoOperacion" th:value="${codigoOperacion}">
+            <section class="section-box p-4 mb-4">
+                <h2 class="h5 section-title mb-3">Datos de la venta</h2>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Cliente</label>
+                        <div class="position-relative">
+                            <input type="text" id="buscarClienteVenta" class="form-control" autocomplete="off" placeholder="Escriba nombre, DNI o RUC" th:value="${clienteSeleccionadoNombre}" required>
+                            <input type="hidden" id="clienteVentaSeleccionado" name="clienteId" th:value="${clienteId}">
+                            <div id="sugerenciasClienteVenta" class="suggestion-box d-none"></div>
+                        </div>
+                        <a href="/clientes/nuevo" class="small" th:if="${session.usuarioPerfil == 'administrador' or session.usuarioPermisos.contains('clientes_editar')}">Registrar cliente</a>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Vendedor</label>
+                        <input type="text" class="form-control" th:value="${vendedor}" readonly>
+                    </div>
+                </div>
+                <div class="form-check form-switch mt-3" th:if="${session.usuarioPerfil == 'administrador' or session.usuarioPermisos.contains('ventas_entregas_editar')}">
+                    <input class="form-check-input" type="checkbox" id="requiereEntrega" name="requiereEntrega" value="true">
+                    <label class="form-check-label" for="requiereEntrega">La venta requiere delivery</label>
+                </div>
+                <div id="datosEntrega" class="row g-3 mt-1 d-none" th:if="${session.usuarioPerfil == 'administrador' or session.usuarioPermisos.contains('ventas_entregas_editar')}">
+                    <div class="col-md-8">
+                        <label for="direccionEntrega" class="form-label">Dirección del delivery</label>
+                        <input id="direccionEntrega" name="direccionEntrega" maxlength="200" class="form-control">
+                    </div>
+                    <div class="col-md-4">
+                        <label for="telefonoEntrega" class="form-label">Teléfono de contacto</label>
+                        <input id="telefonoEntrega" name="telefonoEntrega" maxlength="30" class="form-control">
+                    </div>
+                </div>
+            </section>
+
+            <section class="section-box p-4">
+                <div class="row align-items-end g-3 mb-3">
+                    <div class="col-lg-7 position-relative">
+                        <label class="form-label">Buscar producto</label>
+                        <input type="text" id="buscarProductoVenta" class="form-control" autocomplete="off" placeholder="Escriba para filtrar productos">
+                        <input type="hidden" id="productoVentaSeleccionado">
+                        <div id="sugerenciasVenta" class="suggestion-box d-none"></div>
+                    </div>
+                    <div class="col-lg-3">
+                        <label class="form-label">Cantidad</label>
+                        <input type="number" id="cantidadVentaSeleccionada" class="form-control" min="1" value="1">
+                    </div>
+                    <div class="col-lg-2 d-grid">
+                        <button type="button" id="agregarProductoVenta" class="btn btn-outline-primary">Enlistar</button>
+                    </div>
+                </div>
+
+                <div id="catalogoVenta" class="d-none">
+                    <div th:each="producto : ${productosCatalogo}" class="catalog-product"
+                        th:attr="data-id=${producto.idproducto},data-desc=${producto.descripcion},data-precio=${producto.precio},data-stock=${producto.stock}">
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-striped align-middle mb-0">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Producto</th>
+                                <th>Precio venta</th>
+                                <th>Stock</th>
+                                <th style="width: 160px;">Cantidad</th>
+                                <th>Subtotal</th>
+                                <th style="width: 120px;">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="productosVentaEnlistados">
+                            <tr th:each="producto : ${productos}" th:attr="data-id=${producto.idproducto}">
+                                <td>
+                                    <input type="hidden" name="productoIds" th:value="${producto.idproducto}">
+                                    <span th:text="${producto.descripcion}"></span>
+                                </td>
+                                <td th:text="${'S/ ' + #numbers.formatDecimal(producto.precio, 1, 2)}"></td>
+                                <td th:text="${producto.stock}"></td>
+                                <td>
+                                    <input type="number" name="cantidades" class="form-control cantidad-venta" min="1" th:value="${cantidadMap[producto.idproducto] ?: 1}" th:attr="data-precio=${producto.precio}">
+                                </td>
+                                <td class="subtotal-venta" th:text="${'S/ ' + #numbers.formatDecimal(producto.precio * (cantidadMap[producto.idproducto] ?: 1), 1, 2)}"></td>
+                                <td>
+                                    <button type="button" class="btn btn-sm btn-outline-danger quitar-producto">Quitar</button>
+                                </td>
+                            </tr>
+                            <tr id="ventaVacia" th:if="${#lists.isEmpty(productos)}">
+                                <td colspan="6" class="text-center text-muted">Elija un producto de la lista previa para enlistarlo.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="mt-4 text-end">
+                    <p class="h5">Total: <span id="totalVenta">S/ 0.00</span></p>
+                    <button type="submit" class="btn btn-primary btn-lg">Guardar venta</button>
+                </div>
+            </section>
+        </form>
+        <div id="clientesDisponiblesVenta" class="d-none">
+            <div th:each="clienteDisponible : ${clientes}" class="cliente-disponible" th:attr="data-id=${clienteDisponible.idcliente},data-nombre=${clienteDisponible.nombre},data-documento=${clienteDisponible.documento}"></div>
+        </div>
+    </main>
+
+    <script src="/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const clientesVenta = Array.from(document.querySelectorAll("#clientesDisponiblesVenta .cliente-disponible")).map(function (item) {
+            return { id: item.dataset.id, nombre: item.dataset.nombre, documento: item.dataset.documento };
+        });
+        const buscarClienteVenta = document.getElementById("buscarClienteVenta");
+        const clienteVentaSeleccionado = document.getElementById("clienteVentaSeleccionado");
+        const sugerenciasClienteVenta = document.getElementById("sugerenciasClienteVenta");
+
+        buscarClienteVenta.addEventListener("input", function () {
+            const texto = buscarClienteVenta.value.trim().toLowerCase();
+            clienteVentaSeleccionado.value = "";
+            sugerenciasClienteVenta.innerHTML = "";
+            if (!texto) {
+                sugerenciasClienteVenta.classList.add("d-none");
+                return;
+            }
+            clientesVenta.filter(function (cliente) {
+                return cliente.nombre.toLowerCase().includes(texto) || cliente.documento.includes(texto);
+            }).slice(0, 8).forEach(function (cliente) {
+                const opcion = document.createElement("button");
+                opcion.type = "button";
+                opcion.className = "suggestion-item";
+                opcion.textContent = cliente.nombre + " | " + cliente.documento;
+                opcion.onclick = function () {
+                    buscarClienteVenta.value = cliente.nombre;
+                    clienteVentaSeleccionado.value = cliente.id;
+                    sugerenciasClienteVenta.classList.add("d-none");
+                };
+                sugerenciasClienteVenta.appendChild(opcion);
+            });
+            sugerenciasClienteVenta.classList.toggle("d-none", sugerenciasClienteVenta.children.length === 0);
+        });
+
+        const productosVenta = Array.from(document.querySelectorAll("#catalogoVenta .catalog-product")).map(function (item) {
+            return {
+                id: item.dataset.id,
+                desc: item.dataset.desc,
+                precio: Number(item.dataset.precio),
+                stock: Number(item.dataset.stock)
+            };
+        });
+        const buscarVenta = document.getElementById("buscarProductoVenta");
+        const elegidoVenta = document.getElementById("productoVentaSeleccionado");
+        const sugerenciasVenta = document.getElementById("sugerenciasVenta");
+        const tablaVenta = document.getElementById("productosVentaEnlistados");
+        const cantidadVenta = document.getElementById("cantidadVentaSeleccionada");
+
+        function dinero(valor) {
+            return "S/ " + Number(valor).toFixed(2);
+        }
+
+        function actualizarTotalVenta() {
+            let total = 0;
+            document.querySelectorAll("#productosVentaEnlistados tr[data-id]").forEach(function (fila) {
+                const cantidad = Number(fila.querySelector(".cantidad-venta").value || 0);
+                const precio = Number(fila.querySelector(".cantidad-venta").dataset.precio || 0);
+                const subtotal = cantidad * precio;
+                total += subtotal;
+                fila.querySelector(".subtotal-venta").textContent = dinero(subtotal);
+            });
+            document.getElementById("totalVenta").textContent = dinero(total);
+        }
+
+        function ocultarVentaVacia() {
+            const fila = document.getElementById("ventaVacia");
+            if (fila) {
+                fila.remove();
+            }
+        }
+
+        function activarQuitarVenta() {
+            document.querySelectorAll("#productosVentaEnlistados .quitar-producto").forEach(function (boton) {
+                boton.onclick = function () {
+                    boton.closest("tr").remove();
+                    if (!document.querySelector("#productosVentaEnlistados tr[data-id]")) {
+                        tablaVenta.insertAdjacentHTML("beforeend", '<tr id="ventaVacia"><td colspan="5" class="text-center text-muted">Elija un producto de la lista previa para enlistarlo.</td></tr>');
+                    }
+                    actualizarTotalVenta();
+                };
+            });
+        }
+
+        buscarVenta.addEventListener("input", function () {
+            const texto = buscarVenta.value.trim().toLowerCase();
+            elegidoVenta.value = "";
+            sugerenciasVenta.innerHTML = "";
+
+            if (texto.length === 0) {
+                sugerenciasVenta.classList.add("d-none");
+                return;
+            }
+
+            productosVenta.filter(function (producto) {
+                return producto.desc.toLowerCase().includes(texto);
+            }).slice(0, 8).forEach(function (producto) {
+                const item = document.createElement("button");
+                item.type = "button";
+                item.className = "suggestion-item";
+                item.textContent = producto.desc + " | Stock: " + producto.stock + " | " + dinero(producto.precio);
+                item.onclick = function () {
+                    buscarVenta.value = producto.desc;
+                    elegidoVenta.value = producto.id;
+                    sugerenciasVenta.classList.add("d-none");
+                };
+                sugerenciasVenta.appendChild(item);
+            });
+
+            sugerenciasVenta.classList.toggle("d-none", sugerenciasVenta.children.length === 0);
+        });
+
+        document.getElementById("agregarProductoVenta").addEventListener("click", function () {
+            const producto = productosVenta.find(function (item) {
+                return item.id === elegidoVenta.value;
+            });
+
+            if (!producto || document.querySelector('#productosVentaEnlistados tr[data-id="' + producto.id + '"]')) {
+                return;
+            }
+
+            ocultarVentaVacia();
+            tablaVenta.insertAdjacentHTML("beforeend",
+                '<tr data-id="' + producto.id + '">' +
+                '<td><input type="hidden" name="productoIds" value="' + producto.id + '"><span>' + producto.desc + '</span></td>' +
+                '<td>' + dinero(producto.precio) + '</td>' +
+                '<td>' + producto.stock + '</td>' +
+                '<td><input type="number" name="cantidades" class="form-control cantidad-venta" min="1" value="' + Math.max(1, Number(cantidadVenta.value || 1)) + '" data-precio="' + producto.precio + '"></td>' +
+                '<td class="subtotal-venta">' + dinero(producto.precio * Math.max(1, Number(cantidadVenta.value || 1))) + '</td>' +
+                '<td><button type="button" class="btn btn-sm btn-outline-danger quitar-producto">Quitar</button></td>' +
+                '</tr>');
+            buscarVenta.value = "";
+            elegidoVenta.value = "";
+            cantidadVenta.value = 1;
+            activarQuitarVenta();
+            actualizarTotalVenta();
+        });
+
+        activarQuitarVenta();
+        document.getElementById("productosVentaEnlistados").addEventListener("input", function (event) {
+            if (event.target.classList.contains("cantidad-venta")) actualizarTotalVenta();
+        });
+        const requiereEntrega = document.getElementById("requiereEntrega");
+        if (requiereEntrega) {
+            requiereEntrega.addEventListener("change", function () {
+                const datosEntrega = document.getElementById("datosEntrega");
+                const direccion = document.getElementById("direccionEntrega");
+                datosEntrega.classList.toggle("d-none", !this.checked);
+                direccion.required = this.checked;
+            });
+        }
+        actualizarTotalVenta();
+    </script>
+</body>
+</html>

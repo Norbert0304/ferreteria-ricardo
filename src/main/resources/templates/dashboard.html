@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ferretería Ricardo | Dashboard</title>
+    <link href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+    <main class="container page-content">
+        <section class="work-header mb-4">
+            <div class="row align-items-center g-3">
+                <div class="col-lg-8">
+                    <h1 class="h3 section-title mb-2">Dashboard</h1>
+                    <p class="mb-0 text-muted">Resumen general de ventas, compras, catálogo e inventario.</p>
+                </div>
+                <div class="col-lg-4 text-lg-end">
+                    <a href="/ventas/nuevo" class="btn btn-primary" th:if="${session.usuarioPerfil == 'administrador' or session.usuarioPermisos.contains('ventas_editar')}">Nueva venta</a>
+                </div>
+            </div>
+        </section>
+
+        <section class="row g-3 mb-4">
+            <div class="col-md-3">
+                <div class="section-box p-3 h-100">
+                    <div class="text-muted">Ventas registradas</div>
+                    <div class="stat-number" th:text="${totalVentas}">0</div>
+                    <div class="text-muted" th:text="${'S/ ' + #numbers.formatDecimal(montoVentas, 1, 2)}"></div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="section-box p-3 h-100">
+                    <div class="text-muted">Compras registradas</div>
+                    <div class="stat-number" th:text="${totalCompras}">0</div>
+                    <div class="text-muted" th:text="${'S/ ' + #numbers.formatDecimal(montoCompras, 1, 2)}"></div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="section-box p-3 h-100">
+                    <div class="text-muted">Productos en catálogo</div>
+                    <div class="stat-number" th:text="${totalProductos}">0</div>
+                    <div class="text-muted" th:text="${sinPrecioVenta + ' sin precio de venta'}"></div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="section-box p-3 h-100">
+                    <div class="text-muted">Valor de inventario</div>
+                    <div class="stat-number" th:text="${'S/ ' + #numbers.formatDecimal(valorInventario, 1, 2)}">S/ 0.00</div>
+                    <div class="text-muted" th:text="${sinStock + ' productos sin stock'}"></div>
+                </div>
+            </div>
+        </section>
+
+        <section class="row g-4 mb-4">
+            <div class="col-md-4">
+                <div class="section-box p-4 h-100">
+                    <h2 class="h5 section-title mb-3">Ventas de hoy</h2>
+                    <div class="stat-number" th:text="${'S/ ' + #numbers.formatDecimal(ventasHoy, 1, 2)}">S/ 0.00</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="section-box p-4 h-100">
+                    <h2 class="h5 section-title mb-3">Compras de hoy</h2>
+                    <div class="stat-number" th:text="${'S/ ' + #numbers.formatDecimal(comprasHoy, 1, 2)}">S/ 0.00</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="section-box p-4 h-100">
+                    <h2 class="h5 section-title mb-3">Alertas de inventario</h2>
+                    <p class="mb-1" th:text="${stockBajo + ' productos con stock bajo'}"></p>
+                    <p class="mb-0" th:text="${totalMovimientos + ' movimientos en Kardex'}"></p>
+                </div>
+            </div>
+        </section>
+
+        <section class="row g-4">
+            <div class="col-lg-6">
+                <div class="section-box p-4 h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h2 class="h5 section-title mb-0">Ventas recientes</h2>
+                        <a href="/ventas" class="btn btn-outline-primary btn-sm" th:if="${session.usuarioPerfil == 'administrador' or session.usuarioPermisos.contains('ventas')}">Ver ventas</a>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0 w-100 dashboard-sales-table">
+                            <thead>
+                                <tr>
+                                    <th class="dashboard-sales-client">Cliente</th>
+                                    <th class="dashboard-sales-status">Estado</th>
+                                    <th class="dashboard-sales-total">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="venta : ${ultimasVentas}">
+                                    <td class="dashboard-sales-client" th:text="${venta.cliente != null ? venta.cliente.nombre : venta.clienteHistorico}"></td>
+                                    <td class="dashboard-sales-status"><span class="badge badge-status" th:text="${venta.estadoVisible}"></span></td>
+                                    <td class="dashboard-sales-total text-nowrap" th:text="${'S/ ' + #numbers.formatDecimal(venta.total, 1, 2)}"></td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(ultimasVentas)}">
+                                    <td colspan="3" class="text-center text-muted">No hay ventas registradas.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="section-box p-4 h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h2 class="h5 section-title mb-0">Compras recientes</h2>
+                        <a href="/facturas" class="btn btn-outline-primary btn-sm" th:if="${session.usuarioPerfil == 'administrador' or session.usuarioPermisos.contains('compras')}">Ver compras</a>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Factura</th>
+                                    <th>Proveedor</th>
+                                    <th>Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="compra : ${ultimasCompras}">
+                                    <td th:text="${compra.numeroFactura}"></td>
+                                    <td th:text="${compra.proveedor}"></td>
+                                    <td th:text="${'S/ ' + #numbers.formatDecimal(compra.total, 1, 2)}"></td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(ultimasCompras)}">
+                                    <td colspan="3" class="text-center text-muted">No hay compras registradas.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

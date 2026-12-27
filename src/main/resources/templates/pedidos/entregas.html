@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ferretería Ricardo | Delivery de ventas</title>
+    <link href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    <main class="container page-content">
+        <section class="work-header mb-4">
+            <div class="row align-items-center g-3">
+                <div class="col-md-8">
+                    <h1 class="h3 section-title mb-2">Delivery de ventas</h1>
+                    <p class="mb-0 text-muted">Prepare y haga seguimiento de las ventas que se entregan al cliente.</p>
+                </div>
+                <div class="col-md-4 text-md-end">
+                    <a href="/ventas" class="btn btn-outline-secondary">Volver al historial</a>
+                </div>
+            </div>
+        </section>
+        <div class="alert alert-success" th:if="${mensaje}" th:text="${mensaje}"></div>
+        <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
+        <div class="alert alert-warning" th:if="${advertencia}" th:text="${advertencia}"></div>
+        <section class="section-box p-4">
+            <div class="table-responsive">
+                <table class="table table-striped align-middle">
+                    <thead class="table-dark">
+                        <tr><th>Venta</th><th>Cliente y contacto</th><th>Dirección</th><th>Vendedor</th><th>Total</th><th>Pago</th><th>Delivery</th><th>Acciones</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="pedido : ${pedidos}">
+                            <td th:text="${'FV-' + #numbers.formatInteger(pedido.idpedido, 8)}"></td>
+                            <td>
+                                <span th:text="${pedido.cliente != null ? pedido.cliente.nombre : pedido.clienteHistorico}"></span>
+                                <br><small th:text="${pedido.telefonoEntrega ?: (pedido.cliente != null ? pedido.cliente.telefono : '')}"></small>
+                            </td>
+                            <td th:text="${pedido.direccionEntrega}"></td>
+                            <td th:text="${pedido.vendedor != null ? pedido.vendedor.nombres + ' ' + pedido.vendedor.apellidos : pedido.vendedorHistorico}"></td>
+                            <td th:text="${'S/ ' + #numbers.formatDecimal(pedido.total, 1, 2)}"></td>
+                            <td><span class="badge" th:classappend="${pagos.contains(pedido.idpedido) ? 'text-bg-success' : 'text-bg-secondary'}" th:text="${pedido.estado == 'Cancelado' ? (pagos.contains(pedido.idpedido) ? 'Revisar pago' : 'No cobrada') : (pagos.contains(pedido.idpedido) ? 'Pagada' : 'Pendiente')}"></span></td>
+                            <td>
+                                <span class="badge text-bg-secondary" th:text="${pedido.estadoEntregaVisible}"></span>
+                                <div class="small" th:if="${pedido.repartidor != null}" th:text="${pedido.repartidor + (pedido.vehiculoEntrega != null and !pedido.vehiculoEntrega.isEmpty() ? ' · ' + pedido.vehiculoEntrega : '')}"></div>
+                            </td>
+                            <td class="text-nowrap">
+                                <form action="/ventas/entregas/preparar" method="post" class="mb-1" th:if="${(session.usuarioPerfil == 'administrador' or session.usuarioPermisos.contains('ventas_entregas_editar')) and pedido.estadoEntrega == 'Pendiente de preparación'}" onsubmit="return confirm('¿Confirma que el pedido está preparado?')">
+                                    <input type="hidden" name="idpedido" th:value="${pedido.idpedido}"><button class="btn btn-sm btn-outline-primary">Marcar preparado</button>
+                                </form>
+                                <form action="/ventas/entregas/cancelar" method="post" class="mb-1" th:if="${(session.usuarioPerfil == 'administrador' or session.usuarioPermisos.contains('ventas_entregas_editar')) and !pagos.contains(pedido.idpedido) and (pedido.estadoEntrega == 'Pendiente de preparación' or pedido.estadoEntrega == 'Preparado')}" onsubmit="return confirm('¿Desea anular esta venta, devolver el stock y conservar su registro?')">
+                                    <input type="hidden" name="idpedido" th:value="${pedido.idpedido}">
+                                    <input name="motivo" class="form-control form-control-sm mb-1" placeholder="Motivo de anulación" maxlength="250" required>
+                                    <button class="btn btn-sm btn-outline-danger" type="submit">Anular venta</button>
+                                </form>
+                                <a class="btn btn-sm btn-primary mb-1" th:if="${!pagos.contains(pedido.idpedido) and pedido.estado == 'Pendiente de pago' and (session.usuarioPerfil == 'administrador' or session.usuarioPermisos.contains('caja_editar'))}" th:href="${'/caja/pagar/' + pedido.idpedido}">Ir a cobrar</a>
+                                <span class="small text-muted d-block mb-1" th:if="${pedido.estadoEntrega == 'Preparado' and !pagos.contains(pedido.idpedido)}">Pendiente de cobro en Caja</span>
+                                <form action="/ventas/entregas/programar" method="post" class="mb-1" th:if="${(session.usuarioPerfil == 'administrador' or session.usuarioPermisos.contains('ventas_entregas_editar')) and pedido.estadoEntrega == 'Pendiente de programación' and pagos.contains(pedido.idpedido)}" onsubmit="return confirm('¿Desea programar el delivery?')">
+                                    <input type="hidden" name="idpedido" th:value="${pedido.idpedido}">
+                                    <input name="repartidor" class="form-control form-control-sm mb-1" placeholder="Repartidor" required maxlength="100">
+                                    <div class="input-group input-group-sm"><input name="vehiculoEntrega" class="form-control" placeholder="Vehículo (opcional)" maxlength="30"><button class="btn btn-outline-primary">Programar</button></div>
+                                </form>
+                                <form action="/ventas/entregas/ruta" method="post" class="d-inline" th:if="${(session.usuarioPerfil == 'administrador' or session.usuarioPermisos.contains('ventas_entregas_editar')) and (pedido.estadoEntrega == 'Programado' or pedido.estadoEntrega == 'Incidencia')}" onsubmit="return confirm('¿Confirma que el delivery inicia o reanuda su ruta?')">
+                                    <input type="hidden" name="idpedido" th:value="${pedido.idpedido}"><button class="btn btn-sm btn-outline-primary">Iniciar ruta</button>
+                                </form>
+                                <div th:if="${(session.usuarioPerfil == 'administrador' or session.usuarioPermisos.contains('ventas_entregas_editar')) and pedido.estadoEntrega == 'En ruta'}" class="d-flex gap-1">
+                                    <form action="/ventas/entregas/entregar" method="post" onsubmit="return confirm('¿Confirma que el pedido fue entregado al cliente?')"><input type="hidden" name="idpedido" th:value="${pedido.idpedido}"><button class="btn btn-sm btn-success">Entregado</button></form>
+                                    <form action="/ventas/entregas/incidencia" method="post" onsubmit="return confirm('¿Desea registrar una incidencia?')"><input type="hidden" name="idpedido" th:value="${pedido.idpedido}"><button class="btn btn-sm btn-outline-danger">Incidencia</button></form>
+                                </div>
+                                <a class="btn btn-sm btn-outline-secondary mt-1" th:if="${pagos.contains(pedido.idpedido)}" th:href="${'/ventas/comprobante/' + pedido.idpedido}">Ver comprobante</a>
+                                <span class="small text-muted" th:if="${pedido.estadoEntrega == 'ENTREGADO'}">Delivery finalizado</span>
+                                <span class="small text-muted d-block" th:if="${pedido.estadoEntrega == 'Cancelado' and pedido.fechaAnulacion != null}" th:text="${'Fecha de anulación: ' + #temporals.format(pedido.fechaAnulacion, 'dd/MM/yyyy HH:mm')}"></span>
+                                <span class="small text-muted d-block" th:if="${pedido.estadoEntrega == 'Cancelado' and pedido.usuarioAnulo != null and !pedido.usuarioAnulo.isBlank()}" th:text="${'Anuló: ' + pedido.usuarioAnulo}"></span>
+                                <span class="small text-muted d-block" th:if="${pedido.estadoEntrega == 'Cancelado' and pedido.motivoAnulacion != null and !pedido.motivoAnulacion.isBlank()}" th:text="${'Motivo: ' + pedido.motivoAnulacion}"></span>
+                                <span class="small text-muted d-block" th:if="${pedido.estadoEntrega == 'Cancelado' and pedido.fechaAnulacion == null and (pedido.usuarioAnulo == null or pedido.usuarioAnulo.isBlank()) and (pedido.motivoAnulacion == null or pedido.motivoAnulacion.isBlank())}">Detalle de anulación no disponible.</span>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(pedidos)}"><td colspan="8" class="text-center text-muted">No hay ventas que requieran delivery.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+    <script src="/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

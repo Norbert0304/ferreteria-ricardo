@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ferretería Ricardo | Kardex</title>
+    <link href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+    <main class="container page-content">
+        <section class="work-header mb-4">
+            <h1 class="h3 section-title mb-2">Movimientos Kardex</h1>
+            <p class="mb-0 text-muted">Seleccione un producto específico y busque sus entradas y salidas.</p>
+        </section>
+
+        <section class="section-box p-4 mb-4">
+            <form class="row g-3" action="/kardex" method="get">
+                <div class="col-md-4">
+                    <label class="form-label">Producto</label>
+                    <select name="productoId" class="form-select" required>
+                        <option value="">Seleccione producto</option>
+                        <option th:each="producto : ${productos}" th:value="${producto.idproducto}" th:selected="${producto.idproducto == productoId}" th:text="${producto.descripcion}"></option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Fecha inicio</label>
+                    <input type="date" name="fechaInicio" class="form-control" th:value="${fechaInicio}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Fecha fin</label>
+                    <input type="date" name="fechaFin" class="form-control" th:value="${fechaFin}">
+                </div>
+                <div class="col-md-2 d-grid align-items-end">
+                    <button type="submit" class="btn btn-primary">Buscar</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="section-box p-4" th:if="${busquedaRealizada}">
+            <div class="table-responsive">
+                <table class="table table-striped align-middle mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Producto</th>
+                            <th>Tipo</th>
+                            <th>Cantidad</th>
+                            <th>Stock actual</th>
+                            <th>Descripción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="movimiento : ${movimientos}">
+                            <td th:text="${#temporals.format(movimiento.fecha, 'dd/MM/yyyy HH:mm')}"></td>
+                            <td th:text="${movimiento.producto.descripcion}"></td>
+                            <td><span class="badge badge-status" th:text="${movimiento.tipo}"></span></td>
+                            <td th:text="${movimiento.cantidad}"></td>
+                            <td th:text="${movimiento.stockActual}"></td>
+                            <td th:text="${movimiento.descripcion}"></td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(movimientos)}">
+                            <td colspan="6" class="text-center text-muted">No hay movimientos para el producto seleccionado.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script src="/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

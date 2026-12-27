@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ferretería Ricardo | Nueva compra</title>
+    <link href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+    <main class="container page-content">
+        <section class="work-header mb-4">
+            <div class="row align-items-center g-3">
+                <div class="col-lg-8">
+                    <h1 class="h3 section-title mb-2">Registrar compra</h1>
+                    <p class="mb-0 text-muted">Escriba, elija un producto de la lista previa y agréguelo a la factura física.</p>
+                </div>
+                <div class="col-lg-4 text-lg-end">
+                    <a href="/facturas" class="btn btn-outline-primary">Ver compras</a>
+                </div>
+            </div>
+        </section>
+
+        <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
+        <div class="alert alert-success" th:if="${preciosSeteados}">Precios seteados. Revise la factura y guarde la compra.</div>
+
+        <form method="post">
+            <section class="section-box p-4 mb-4">
+                <h2 class="h5 section-title mb-3">Datos de la factura de compra</h2>
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label">N° de factura</label>
+                        <input type="text" name="numeroFactura" class="form-control" th:value="${numeroFactura}" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Fecha de factura</label>
+                        <input type="date" name="fechaFactura" class="form-control" th:value="${fechaFactura}" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Proveedor</label>
+                        <div class="position-relative" th:if="${!preciosSeteados}">
+                            <input type="text" id="buscarProveedorCompra" class="form-control" list="listaProveedoresCompra" autocomplete="off" placeholder="Escriba nombre o RUC" th:value="${proveedor != null and rucProveedor != null ? proveedor + ' | RUC ' + rucProveedor : ''}" required>
+                            <input type="hidden" id="proveedorCompraSeleccionado" name="proveedorId" th:value="${proveedorId}">
+                            <datalist id="listaProveedoresCompra">
+                                <option th:each="item : ${proveedores}" th:value="${item.razonSocial + ' | RUC ' + item.ruc}"></option>
+                            </datalist>
+                        </div>
+                        <div th:if="${preciosSeteados}"><span class="form-control" th:text="${proveedor}"></span><input type="hidden" name="proveedorId" th:value="${proveedorId}"></div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">RUC proveedor</label>
+                        <input type="text" id="rucProveedorCompra" class="form-control" th:value="${rucProveedor}" placeholder="Se completa al elegir proveedor" readonly>
+                    </div>
+                </div>
+                <div id="proveedoresDisponiblesCompra" class="d-none" th:if="${!preciosSeteados}">
+                    <div th:each="item : ${proveedores}" class="proveedor-disponible" th:attr="data-id=${item.idproveedor},data-etiqueta=${item.razonSocial + ' | RUC ' + item.ruc},data-ruc=${item.ruc}"></div>
+                </div>
+            </section>
+
+            <section class="section-box p-4">
+                <div class="row align-items-end g-3 mb-3" th:if="${!preciosSeteados}">
+                    <div class="col-lg-7 position-relative">
+                        <label class="form-label">Buscar producto</label>
+                        <input type="text" id="buscarProductoCompra" class="form-control" autocomplete="off" placeholder="Escriba para filtrar productos">
+                        <input type="hidden" id="productoCompraSeleccionado">
+                        <div id="sugerenciasCompra" class="suggestion-box d-none"></div>
+                    </div>
+                    <div class="col-lg-3">
+                        <label class="form-label">Cantidad recibida</label>
+                        <input type="number" id="cantidadCompraSeleccionada" class="form-control" min="1" value="1">
+                    </div>
+                    <div class="col-lg-2 d-grid">
+                        <button type="button" id="agregarProductoCompra" class="btn btn-outline-primary">Enlistar</button>
+                    </div>
+                </div>
+
+                <div id="catalogoCompra" class="d-none">
+                    <div th:each="producto : ${productosCatalogo}" class="catalog-product"
+                        th:attr="data-id=${producto.idproducto},data-desc=${producto.descripcion},data-costo=${producto.costo},data-precio=${producto.precio},data-stock=${producto.stock}">
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-striped align-middle mb-0">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Producto</th>
+                                <th>Stock actual</th>
+                                <th>Costo anterior</th>
+                                <th>Venta anterior</th>
+                                <th style="width: 140px;">Cantidad</th>
+                                <th th:if="${preciosSeteados}">Nuevo costo</th>
+                                <th th:if="${preciosSeteados}">Nuevo precio venta</th>
+                                <th style="width: 120px;" th:if="${!preciosSeteados}">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="productosCompraEnlistados">
+                            <tr th:each="producto : ${productos}" th:attr="data-id=${producto.idproducto}">
+                                <td>
+                                    <input type="hidden" name="productoIds" th:value="${producto.idproducto}">
+                                    <input type="hidden" name="costos" th:if="${preciosSeteados}" th:value="${costoMap[producto.idproducto] ?: 0}">
+                                    <input type="hidden" name="preciosVenta" th:if="${preciosSeteados}" th:value="${precioMap[producto.idproducto] ?: 0}">
+                                    <span th:text="${producto.descripcion}"></span>
+                                </td>
+                                <td th:text="${producto.stock}"></td>
+                                <td th:text="${'S/ ' + #numbers.formatDecimal(producto.costo, 1, 2)}"></td>
+                                <td th:text="${'S/ ' + #numbers.formatDecimal(producto.precio, 1, 2)}"></td>
+                                <td>
+                                    <input type="number" name="cantidades" class="form-control" min="1" th:value="${cantidadMap[producto.idproducto] ?: 1}">
+                                </td>
+                                <td th:if="${preciosSeteados}" th:text="${costoMap[producto.idproducto] != null ? 'S/ ' + #numbers.formatDecimal(costoMap[producto.idproducto], 1, 2) : '-'}"></td>
+                                <td th:if="${preciosSeteados}" th:text="${precioMap[producto.idproducto] != null ? 'S/ ' + #numbers.formatDecimal(precioMap[producto.idproducto], 1, 2) : '-'}"></td>
+                                <td th:if="${!preciosSeteados}">
+                                    <button type="button" class="btn btn-sm btn-outline-danger quitar-producto">Quitar</button>
+                                </td>
+                            </tr>
+                            <tr id="compraVacia" th:if="${#lists.isEmpty(productos)}">
+                                <td colspan="8" class="text-center text-muted">Elija un producto de la lista previa para enlistarlo.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="mt-4 text-end">
+                    <a href="/proveedores/nuevo" class="btn btn-outline-secondary me-2" th:if="${#lists.isEmpty(proveedores) and (session.usuarioPerfil == 'administrador' or session.usuarioPermisos.contains('proveedores_editar'))}">Registrar proveedor</a>
+                    <span class="text-muted me-2" th:if="${#lists.isEmpty(proveedores) and session.usuarioPerfil != 'administrador' and !session.usuarioPermisos.contains('proveedores_editar')}">No hay proveedores activos. Contacte con el administrador.</span>
+                    <button type="submit" formaction="/facturas/precios" class="btn btn-outline-primary btn-lg" th:if="${!preciosSeteados}" onclick="return confirm('¿Desea pasar al seteo de precios?')">Setear precios</button>
+                    <button type="submit" formaction="/facturas/guardar" class="btn btn-primary btn-lg" th:if="${preciosSeteados}" onclick="return confirm('¿Desea guardar esta compra?')">Guardar compra</button>
+                </div>
+            </section>
+        </form>
+    </main>
+
+    <script src="/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+    <script th:if="${!preciosSeteados}">
+        const proveedoresCompra = Array.from(document.querySelectorAll("#proveedoresDisponiblesCompra .proveedor-disponible")).map(function (item) {
+            return { id: item.dataset.id, etiqueta: item.dataset.etiqueta, ruc: item.dataset.ruc };
+        });
+        const buscarProveedorCompra = document.getElementById("buscarProveedorCompra");
+        const proveedorCompraSeleccionado = document.getElementById("proveedorCompraSeleccionado");
+        const rucProveedorCompra = document.getElementById("rucProveedorCompra");
+        function actualizarProveedorCompra() {
+            const texto = buscarProveedorCompra.value.trim().toLowerCase();
+            const elegido = proveedoresCompra.find(function (proveedorItem) {
+                return proveedorItem.etiqueta.toLowerCase() === texto;
+            });
+            proveedorCompraSeleccionado.value = elegido ? elegido.id : "";
+            rucProveedorCompra.value = elegido ? elegido.ruc : "";
+        }
+
+        buscarProveedorCompra.addEventListener("input", actualizarProveedorCompra);
+        buscarProveedorCompra.addEventListener("change", actualizarProveedorCompra);
+        actualizarProveedorCompra();
+
+        document.querySelector("form").addEventListener("submit", function (evento) {
+            if (!proveedorCompraSeleccionado.value) {
+                evento.preventDefault();
+                alert("Busque y elija un proveedor de la lista.");
+            }
+        });
+
+        const productosCompra = Array.from(document.querySelectorAll("#catalogoCompra .catalog-product")).map(function (item) {
+            return {
+                id: item.dataset.id,
+                desc: item.dataset.desc,
+                costo: Number(item.dataset.costo),
+                precio: Number(item.dataset.precio),
+                stock: Number(item.dataset.stock)
+            };
+        });
+        const buscarCompra = document.getElementById("buscarProductoCompra");
+        const elegidoCompra = document.getElementById("productoCompraSeleccionado");
+        const sugerenciasCompra = document.getElementById("sugerenciasCompra");
+        const tablaCompra = document.getElementById("productosCompraEnlistados");
+        const cantidadCompra = document.getElementById("cantidadCompraSeleccionada");
+
+        function dinero(valor) {
+            return "S/ " + Number(valor).toFixed(2);
+        }
+
+        function ocultarCompraVacia() {
+            const fila = document.getElementById("compraVacia");
+            if (fila) {
+                fila.remove();
+            }
+        }
+
+        function activarQuitarCompra() {
+            document.querySelectorAll("#productosCompraEnlistados .quitar-producto").forEach(function (boton) {
+                boton.onclick = function () {
+                    boton.closest("tr").remove();
+                    if (!document.querySelector("#productosCompraEnlistados tr[data-id]")) {
+                        tablaCompra.insertAdjacentHTML("beforeend", '<tr id="compraVacia"><td colspan="8" class="text-center text-muted">Elija un producto de la lista previa para enlistarlo.</td></tr>');
+                    }
+                };
+            });
+        }
+
+        buscarCompra.addEventListener("input", function () {
+            const texto = buscarCompra.value.trim().toLowerCase();
+            elegidoCompra.value = "";
+            sugerenciasCompra.innerHTML = "";
+
+            if (texto.length === 0) {
+                sugerenciasCompra.classList.add("d-none");
+                return;
+            }
+
+            productosCompra.filter(function (producto) {
+                return producto.desc.toLowerCase().includes(texto);
+            }).slice(0, 8).forEach(function (producto) {
+                const item = document.createElement("button");
+                item.type = "button";
+                item.className = "suggestion-item";
+                item.textContent = producto.desc + " | Costo: " + dinero(producto.costo) + " | Venta: " + dinero(producto.precio);
+                item.onclick = function () {
+                    buscarCompra.value = producto.desc;
+                    elegidoCompra.value = producto.id;
+                    sugerenciasCompra.classList.add("d-none");
+                };
+                sugerenciasCompra.appendChild(item);
+            });
+
+            sugerenciasCompra.classList.toggle("d-none", sugerenciasCompra.children.length === 0);
+        });
+
+        document.getElementById("agregarProductoCompra").addEventListener("click", function () {
+            const producto = productosCompra.find(function (item) {
+                return item.id === elegidoCompra.value;
+            });
+
+            if (!producto || document.querySelector('#productosCompraEnlistados tr[data-id="' + producto.id + '"]')) {
+                return;
+            }
+
+            ocultarCompraVacia();
+            tablaCompra.insertAdjacentHTML("beforeend",
+                '<tr data-id="' + producto.id + '">' +
+                '<td><input type="hidden" name="productoIds" value="' + producto.id + '"><span>' + producto.desc + '</span></td>' +
+                '<td>' + producto.stock + '</td>' +
+                '<td>' + dinero(producto.costo) + '</td>' +
+                '<td>' + dinero(producto.precio) + '</td>' +
+                '<td><input type="number" name="cantidades" class="form-control" min="1" value="' + Math.max(1, Number(cantidadCompra.value || 1)) + '"></td>' +
+                '<td><button type="button" class="btn btn-sm btn-outline-danger quitar-producto">Quitar</button></td>' +
+                '</tr>');
+            buscarCompra.value = "";
+            elegidoCompra.value = "";
+            cantidadCompra.value = 1;
+            activarQuitarCompra();
+        });
+
+        activarQuitarCompra();
+    </script>
+</body>
+</html>

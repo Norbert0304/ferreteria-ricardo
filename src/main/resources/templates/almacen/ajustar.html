@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ferretería Ricardo | Ajustar stock</title>
+    <link href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    <main class="container page-content">
+        <section class="work-header mb-4">
+            <h1 class="h3 section-title mb-2">Ajustar stock</h1>
+            <p class="mb-0 text-muted" th:text="${producto.descripcion}"></p>
+        </section>
+        <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
+        <section class="section-box p-4">
+            <form th:action="@{'/almacen/ajustes/producto/' + ${producto.idproducto}}" method="post" onsubmit="return confirm('¿Desea registrar este ajuste de inventario?')">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">Stock actual</label>
+                        <input type="text" class="form-control" th:value="${producto.stock}" readonly>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="tipo">Movimiento</label>
+                        <select class="form-select" id="tipo" name="tipo" required>
+                            <option value="Entrada">Entrada</option>
+                            <option value="Salida">Salida</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="cantidad">Cantidad</label>
+                        <input class="form-control" id="cantidad" name="cantidad" type="number" min="1" step="1" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="motivo">Motivo del ajuste</label>
+                        <textarea class="form-control" id="motivo" name="motivo" rows="3" maxlength="250" required></textarea>
+                    </div>
+                </div>
+                <div class="mt-4 text-end">
+                    <a href="/almacen/ajustes" class="btn btn-outline-secondary">Cancelar</a>
+                    <button type="submit" class="btn btn-primary">Registrar ajuste</button>
+                </div>
+            </form>
+        </section>
+    </main>
+    <script src="/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ferretería Ricardo | Ajustes de inventario</title>
+    <link href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    <main class="container page-content">
+        <section class="work-header mb-4">
+            <div class="row align-items-center g-3">
+                <div class="col-md-8">
+                    <h1 class="h3 section-title mb-2">Ajustes de inventario</h1>
+                    <p class="mb-0 text-muted">Registre entradas o salidas excepcionales. Cada ajuste actualiza el stock y queda en Kardex.</p>
+                </div>
+                <div class="col-md-4 text-md-end">
+                    <a href="/kardex" class="btn btn-outline-secondary">Ver Kardex</a>
+                </div>
+            </div>
+        </section>
+        <div class="alert alert-success" th:if="${mensaje}" th:text="${mensaje}"></div>
+        <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
+        <section class="section-box p-4">
+            <div class="table-responsive">
+                <table class="table table-striped align-middle mb-0">
+                    <thead class="table-dark">
+                        <tr><th>Producto</th><th>Stock actual</th><th>Estado</th><th>Acción</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="producto : ${productos}">
+                            <td th:text="${producto.descripcion}"></td>
+                            <td th:text="${producto.stock}"></td>
+                            <td th:text="${producto.estado}"></td>
+                            <td><a class="btn btn-sm btn-outline-primary" th:href="@{'/almacen/ajustes/producto/' + ${producto.idproducto}}">Ajustar stock</a></td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(productos)}"><td colspan="4" class="text-center text-muted">No hay productos registrados.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+    <script src="/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

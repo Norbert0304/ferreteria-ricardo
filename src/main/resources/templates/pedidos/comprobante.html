@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ferretería Ricardo | Comprobante de venta</title>
+    <link href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    <main class="container page-content">
+        <section class="work-header mb-4">
+            <div class="row align-items-center g-3">
+                <div class="col-md-8">
+                    <h1 class="h3 section-title mb-2">Venta cobrada</h1>
+                    <p class="mb-0 text-muted">El pago quedó registrado. Puede abrir el PDF para imprimirlo o descargar una copia.</p>
+                </div>
+                <div class="col-md-4 text-md-end"><a href="/ventas" class="btn btn-outline-secondary">Volver al historial</a></div>
+            </div>
+        </section>
+        <div class="alert alert-success" th:if="${mensaje}" th:text="${mensaje}"></div>
+        <section class="section-box p-4">
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6 col-lg-3"><span class="text-muted d-block">Venta</span><strong th:text="${'FV-' + #numbers.formatInteger(pedido.idpedido, 8)}"></strong></div>
+                <div class="col-sm-6 col-lg-3"><span class="text-muted d-block">Fecha de pago</span><strong th:text="${#temporals.format(pago.fechaPago, 'dd/MM/yyyy HH:mm')}"></strong></div>
+                <div class="col-sm-6 col-lg-3"><span class="text-muted d-block">Cliente</span><strong th:text="${pedido.cliente != null ? pedido.cliente.nombre : pedido.clienteHistorico}"></strong></div>
+                <div class="col-sm-6 col-lg-3"><span class="text-muted d-block">Vendedor</span><strong th:text="${pedido.vendedor != null ? pedido.vendedor.nombres + ' ' + pedido.vendedor.apellidos : pedido.vendedorHistorico}"></strong></div>
+                <div class="col-sm-6 col-lg-3"><span class="text-muted d-block">Método de pago</span><strong th:text="${pago.metodoPago}"></strong></div>
+                <div class="col-sm-6 col-lg-3"><span class="text-muted d-block">Estado</span><strong th:text="${#strings.capitalize(#strings.toLowerCase(pedido.estado ?: 'Sin estado'))}"></strong></div>
+                <div class="col-sm-6 col-lg-3"><span class="text-muted d-block">Total pagado</span><strong th:text="${'S/ ' + #numbers.formatDecimal(pago.importe, 1, 2)}"></strong></div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-primary" th:href="${'/ventas/comprobante/' + pedido.idpedido + '/pdf'}" target="_blank">Abrir PDF / Imprimir</a>
+                <a class="btn btn-outline-primary" th:href="${'/ventas/comprobante/' + pedido.idpedido + '/descargar'}">Descargar PDF</a>
+                <a class="btn btn-outline-secondary" href="/ventas">Volver al historial</a>
+                <a class="btn btn-outline-secondary" href="/caja">Ir a Caja</a>
+            </div>
+            <p class="small text-muted mt-3 mb-0">El recibo de la venta puede imprimirse o descargarse desde esta página.</p>
+        </section>
+    </main>
+    <script src="/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

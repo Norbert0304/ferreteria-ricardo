@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ferretería Ricardo | Clientes</title>
+    <link href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    <main class="container page-content">
+        <section class="work-header mb-4">
+            <div class="row align-items-center g-3">
+                <div class="col-lg-9"><h1 class="h3 section-title mb-2">Clientes</h1><p class="mb-0 text-muted">Clientes registrados para las ventas.</p></div>
+                <div class="col-lg-3 text-lg-end"><a href="/clientes/nuevo" class="btn btn-primary" th:if="${session.usuarioPerfil == 'administrador' or session.usuarioPermisos.contains('clientes_editar')}">Nuevo cliente</a></div>
+            </div>
+        </section>
+        <div class="alert alert-success" th:if="${mensaje}" th:text="${mensaje}"></div>
+        <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
+        <section class="section-box p-4 mb-4" th:if="${mostrarFormulario}">
+            <h2 class="h5 section-title mb-3" th:text="${modoEdicion} ? 'Editar cliente' : 'Nuevo cliente'"></h2>
+            <form th:action="${modoEdicion} ? '/clientes/actualizar' : '/clientes/guardar'" method="post" onsubmit="return confirm('¿Desea guardar los cambios del cliente?')">
+                <input type="hidden" name="idcliente" th:if="${modoEdicion}" th:value="${clienteForm.idcliente}">
+                <div class="row g-3">
+                    <div class="col-md-4"><label class="form-label">Nombre o razón social</label><input name="nombre" class="form-control" th:value="${clienteForm.nombre}" maxlength="120" required></div>
+                    <div class="col-md-3"><label class="form-label">DNI o RUC</label><input name="documento" class="form-control" th:value="${clienteForm.documento}" inputmode="numeric" pattern="([0-9]{8}|[0-9]{11})" maxlength="11" required></div>
+                    <div class="col-md-2"><label class="form-label">Teléfono</label><input name="telefono" class="form-control" th:value="${clienteForm.telefono}" maxlength="30"></div>
+                    <div class="col-md-2"><label class="form-label">Correo</label><input type="email" name="email" class="form-control" th:value="${clienteForm.email}" maxlength="120"></div>
+                    <div class="col-md-1" th:if="${modoEdicion}"><label class="form-label">Estado</label><select name="estado" class="form-select"><option value="Activo" th:selected="${clienteForm.estado == 'Activo'}">Activo</option><option value="Inactivo" th:selected="${clienteForm.estado == 'Inactivo'}">Inactivo</option></select></div>
+                </div>
+                <div class="mt-4 text-end"><a href="/clientes" class="btn btn-outline-secondary">Cancelar</a> <button class="btn btn-primary" type="submit" th:text="${modoEdicion} ? 'Guardar cambios' : 'Registrar cliente'"></button></div>
+            </form>
+        </section>
+        <section class="section-box p-4">
+            <div class="table-responsive">
+                <table class="table table-striped align-middle mb-0">
+                    <thead class="table-dark"><tr><th>Nombre o razón social</th><th>DNI o RUC</th><th>Teléfono</th><th>Correo</th><th>Estado</th><th th:if="${session.usuarioPerfil == 'administrador' or session.usuarioPermisos.contains('clientes_editar')}">Acciones</th></tr></thead>
+                    <tbody>
+                        <tr th:each="cliente : ${clientes}">
+                            <td th:text="${cliente.nombre}"></td><td th:text="${cliente.documento}"></td><td th:text="${cliente.telefono}"></td><td th:text="${cliente.email}"></td><td th:text="${cliente.estado}"></td>
+                            <td class="text-nowrap" th:if="${session.usuarioPerfil == 'administrador' or session.usuarioPermisos.contains('clientes_editar')}"><a class="btn btn-sm btn-outline-primary" th:href="${'/clientes/editar/' + cliente.idcliente}">Editar</a>
+                                <form th:action="${'/clientes/estado/' + cliente.idcliente}" method="post" class="d-inline" onsubmit="return confirm('¿Desea cambiar el estado de este cliente?')"><input type="hidden" name="estado" th:value="${cliente.estado == 'Activo' ? 'Inactivo' : 'Activo'}"><button class="btn btn-sm btn-outline-danger" type="submit" th:text="${cliente.estado == 'Activo' ? 'Dar de baja' : 'Activar'}"></button></form>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(clientes)}"><td th:attr="colspan=${session.usuarioPerfil == 'administrador' or session.usuarioPermisos.contains('clientes_editar') ? 6 : 5}" class="text-center text-muted">No hay clientes registrados.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+    <script src="/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

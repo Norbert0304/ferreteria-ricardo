@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ferretería Ricardo | Editar venta</title>
+    <link href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+    <main class="container page-content">
+        <section class="work-header mb-4">
+            <h1 class="h3 section-title mb-2">Editar venta</h1>
+                    <p class="mb-0 text-muted">Revisa o cancela una venta que todavía no se ha cobrado.</p>
+        </section>
+
+        <section class="section-box p-4">
+            <form action="/ventas/actualizar" method="post" onsubmit="return confirm('¿Desea guardar los cambios de la venta?')">
+                <input type="hidden" name="idpedido" th:value="${pedido.idpedido}">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">Cliente</label>
+                        <input type="text" class="form-control" th:value="${pedido.cliente != null ? pedido.cliente.nombre : pedido.clienteHistorico}" readonly>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Vendedor</label>
+                        <input type="text" class="form-control" th:value="${pedido.vendedor != null ? pedido.vendedor.nombres + ' ' + pedido.vendedor.apellidos : pedido.vendedorHistorico}" readonly>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Estado</label>
+                        <select name="estado" class="form-select">
+                            <option value="Pendiente de pago" th:selected="${pedido.estado == 'Pendiente de pago'}">Pendiente de pago</option>
+                            <option value="Cancelado" th:selected="${pedido.estado == 'Cancelado'}">Cancelar venta</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row mt-3" id="motivoAnulacionBloque" style="display:none">
+                    <div class="col-12">
+                        <label class="form-label" for="motivo">Motivo de anulación</label>
+                        <textarea id="motivo" name="motivo" class="form-control" rows="3" maxlength="250"></textarea>
+                    </div>
+                </div>
+                <div class="mt-4 text-end">
+                    <a href="/ventas" class="btn btn-outline-secondary">Cancelar</a>
+                    <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                </div>
+            </form>
+        </section>
+    </main>
+
+    <script src="/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const estadoVenta = document.querySelector('select[name="estado"]');
+        const bloqueMotivoAnulacion = document.getElementById("motivoAnulacionBloque");
+        const motivoAnulacion = document.getElementById("motivo");
+        function actualizarMotivoAnulacion() {
+            const anular = estadoVenta.value === "Cancelado";
+            bloqueMotivoAnulacion.style.display = anular ? "block" : "none";
+            motivoAnulacion.required = anular;
+        }
+        estadoVenta.addEventListener("change", actualizarMotivoAnulacion);
+        actualizarMotivoAnulacion();
+    </script>
+</body>
+</html>

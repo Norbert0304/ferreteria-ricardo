@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ferretería Ricardo | Editar compra</title>
+    <link href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+    <main class="container page-content">
+        <section class="work-header mb-4">
+            <h1 class="h3 section-title mb-2">Editar compra</h1>
+            <p class="mb-0 text-muted">Actualiza los datos principales de la factura física.</p>
+        </section>
+
+        <div class="alert alert-success" th:if="${mensaje}" th:text="${mensaje}"></div>
+        <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
+
+        <section class="section-box p-4">
+            <form action="/facturas/actualizar" method="post" onsubmit="if (!document.getElementById('proveedorSeleccionado').value) { alert('Busque y elija un proveedor de la lista.'); return false; } return confirm('¿Desea guardar los cambios de la compra?')">
+                <input type="hidden" name="idfactura" th:value="${factura.idfactura}">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label">N° de factura</label>
+                        <input type="text" name="numeroFactura" class="form-control" th:value="${factura.numeroFactura}" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Fecha de factura</label>
+                        <input type="date" name="fechaFactura" class="form-control" th:value="${factura.fechaFactura}" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Proveedor</label>
+                        <div class="position-relative">
+                            <input type="text" id="buscarProveedorEditar" class="form-control" list="listaProveedoresEditar" autocomplete="off" placeholder="Escriba nombre o RUC" th:value="${factura.proveedorEntidad != null ? factura.proveedorEntidad.razonSocial + ' | RUC ' + factura.proveedorEntidad.ruc : (factura.proveedor != null ? factura.proveedor + ' | RUC ' + factura.rucProveedor : '')}" required>
+                            <input type="hidden" id="proveedorSeleccionado" name="proveedorId" th:value="${proveedorSeleccionado}">
+                            <datalist id="listaProveedoresEditar">
+                                <option th:each="item : ${proveedores}" th:value="${item.razonSocial + ' | RUC ' + item.ruc}"></option>
+                            </datalist>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">RUC proveedor</label>
+                        <input type="text" id="rucProveedorEditar" class="form-control" th:value="${factura.proveedorEntidad != null ? factura.proveedorEntidad.ruc : factura.rucProveedor}" placeholder="Se completa al elegir proveedor" readonly>
+                    </div>
+                </div>
+                <div class="mt-4 text-end">
+                    <a href="/facturas" class="btn btn-outline-secondary">Cancelar</a>
+                    <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                </div>
+            </form>
+        </section>
+    </main>
+
+    <script src="/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+    <div id="proveedoresDisponiblesEditar" class="d-none">
+        <div th:each="item : ${proveedores}" class="proveedor-disponible" th:attr="data-id=${item.idproveedor},data-etiqueta=${item.razonSocial + ' | RUC ' + item.ruc},data-ruc=${item.ruc}"></div>
+    </div>
+    <script>
+        const proveedoresEditar = Array.from(document.querySelectorAll("#proveedoresDisponiblesEditar .proveedor-disponible")).map(function (item) {
+            return { id: item.dataset.id, etiqueta: item.dataset.etiqueta, ruc: item.dataset.ruc };
+        });
+        const buscarProveedorEditar = document.getElementById("buscarProveedorEditar");
+        const proveedorSeleccionado = document.getElementById("proveedorSeleccionado");
+        const rucProveedorEditar = document.getElementById("rucProveedorEditar");
+        function actualizarProveedorEditar() {
+            const texto = buscarProveedorEditar.value.trim().toLowerCase();
+            const elegido = proveedoresEditar.find(function (proveedor) {
+                return proveedor.etiqueta.toLowerCase() === texto;
+            });
+            proveedorSeleccionado.value = elegido ? elegido.id : "";
+            rucProveedorEditar.value = elegido ? elegido.ruc : "";
+        }
+
+        buscarProveedorEditar.addEventListener("input", actualizarProveedorEditar);
+        buscarProveedorEditar.addEventListener("change", actualizarProveedorEditar);
+        actualizarProveedorEditar();
+    </script>
+</body>
+</html>

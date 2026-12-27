@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ferretería Ricardo | Producto</title>
+    <link href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    <main class="container page-content">
+        <section class="work-header mb-4">
+            <h1 class="h3 section-title mb-2" th:text="${modoEdicion} ? 'Editar producto' : 'Nuevo producto'"></h1>
+        </section>
+        <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
+        <section class="section-box p-4">
+            <form th:action="${modoEdicion} ? '/catalogo/actualizar' : '/catalogo/guardar'" method="post" onsubmit="return confirm('¿Desea guardar los cambios?')">
+                <input type="hidden" name="idproducto" th:if="${modoEdicion}" th:value="${productoForm.idproducto}">
+                <div class="row g-3">
+                    <div class="col-md-6"><label class="form-label">Descripción</label><input type="text" name="descripcion" class="form-control" th:value="${productoForm.descripcion}" required></div>
+                    <div class="col-md-2"><label class="form-label">Costo compra</label><input type="number" name="costo" class="form-control" min="0" step="0.01" th:value="${productoForm.costo}" required></div>
+                    <div class="col-md-2"><label class="form-label">Precio venta</label><input type="number" name="precio" class="form-control" min="0" step="0.01" th:value="${productoForm.precio}" required></div>
+                    <div class="col-md-2" th:if="${!modoEdicion}"><label class="form-label" for="stockInicial">Stock inicial</label><input type="number" id="stockInicial" name="stock" class="form-control" min="0" step="1" th:value="${productoForm.stock}" required></div>
+                    <div class="col-md-2" th:if="${modoEdicion}"><label class="form-label">Stock actual</label><input type="text" class="form-control" th:value="${productoForm.stock}" readonly></div>
+                    <div class="col-md-12" th:if="${!modoEdicion}"><label class="form-label" for="motivoStockInicial">Motivo del stock inicial</label><input type="text" id="motivoStockInicial" name="motivoStockInicial" class="form-control" maxlength="250" placeholder="Indique el origen del stock" th:required="${productoForm.stock > 0}"></div>
+                </div>
+                <div class="mt-4 text-end"><a href="/catalogo" class="btn btn-outline-secondary">Cancelar</a> <button type="submit" class="btn btn-primary" th:text="${modoEdicion} ? 'Guardar cambios' : 'Agregar producto'"></button></div>
+            </form>
+        </section>
+    </main>
+    <script src="/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const stockInicial = document.getElementById("stockInicial");
+        const motivoStockInicial = document.getElementById("motivoStockInicial");
+        if (stockInicial && motivoStockInicial) {
+            const validarMotivoStock = function () {
+                motivoStockInicial.required = Number(stockInicial.value) > 0;
+            };
+            stockInicial.addEventListener("input", validarMotivoStock);
+            validarMotivoStock();
+        }
+    </script>
+</body>
+</html>

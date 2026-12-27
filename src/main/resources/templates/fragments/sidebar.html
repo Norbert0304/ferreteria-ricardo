@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+    <div th:fragment="sidebar">
+        <nav class="navbar fixed-top topbar px-3">
+            <div class="d-flex align-items-center gap-3">
+                <button class="btn menu-button" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar">Menú</button>
+                <a th:href="${session.usuarioInicio}" class="d-flex align-items-center text-decoration-none">
+                    <img src="/img/logo.jpg" alt="Ferretería Ricardo" class="topbar-logo">
+                </a>
+            </div>
+            <span class="text-muted d-none d-md-inline" th:text="${session.usuarioNombre + ' · ' + session.usuarioPerfil}">Sistema interno de pedidos e inventario</span>
+        </nav>
+
+        <div class="offcanvas offcanvas-start text-bg-dark" tabindex="-1" id="sidebar" style="width: 280px;">
+            <div class="offcanvas-header border-bottom border-secondary d-block">
+                <img src="/img/logo.jpg" alt="Ferretería Ricardo" class="sidebar-logo mb-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="offcanvas-title mb-0">Módulos</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
+                </div>
+            </div>
+
+            <div class="offcanvas-body p-0">
+                <ul class="nav flex-column">
+                    <li class="nav-item" th:if="${session.usuarioPerfil == 'administrador' or session.usuarioPermisos.contains('dashboard')}">
+                        <button class="nav-link module-toggle w-100 text-start d-flex justify-content-between px-4 py-3" type="button" data-bs-toggle="collapse" data-bs-target="#moduloDashboard" aria-expanded="false" aria-controls="moduloDashboard">GERENCIA <span aria-hidden="true">⌄</span></button>
+                        <div class="collapse" id="moduloDashboard">
+                            <ul class="nav flex-column">
+                                <li th:if="${session.usuarioPerfil == 'administrador' or session.usuarioPermisos.contains('dashboard')}"><a class="nav-link text-white ps-5 py-2" href="/panel">Dashboard</a></li>
+                                <li th:if="${session.usuarioPerfil == 'administrador'}"><a class="nav-link text-white ps-5 py-2" href="/usuarios">Administración de usuarios</a></li>
+                            </ul>
+                        </div>
+                    </li>
+                    <li class="nav-item" th:if="${session.usuarioPerfil == 'administrador' or session.usuarioPermisos.contains('ventas') or session.usuarioPermisos.contains('ventas_editar') or session.usuarioPermisos.contains('ventas_entregas_editar') or session.usuarioPermisos.contains('clientes')}">
+                        <button class="nav-link module-toggle w-100 text-start d-flex justify-content-between px-4 py-3" type="button" data-bs-toggle="collapse" data-bs-target="#moduloVentas" aria-expanded="false" aria-controls="moduloVentas">VENTAS <span aria-hidden="true">⌄</span></button>
+                        <div class="collapse" id="moduloVentas">
+                            <ul class="nav flex-column">
+                                <li th:if="${session.usuarioPerfil == 'administrador' or session.usuarioPermisos.contains('ventas_editar')}"><a class="nav-link text-white ps-5 py-2" href="/ventas/nuevo">Nueva venta</a></li>
+                                <li th:if="${session.usuarioPerfil == 'administrador' or session.usuarioPermisos.contains('ventas')}"><a class="nav-link text-white ps-5 py-2" href="/ventas">Historial de ventas</a></li>
+                                <li th:if="${session.usuarioPerfil == 'administrador' or session.usuarioPermisos.contains('ventas')}"><a class="nav-link text-white ps-5 py-2" href="/ventas/entregas">Delivery de ventas</a></li>
+                                <li th:if="${session.usuarioPerfil == 'administrador' or session.usuarioPermisos.contains('clientes')}"><a class="nav-link text-white ps-5 py-2" href="/clientes">Clientes</a></li>
+                            </ul>
+                        </div>
+                    </li>
+                    <li class="nav-item" th:if="${session.usuarioPerfil == 'administrador' or session.usuarioPermisos.contains('compras') or session.usuarioPermisos.contains('proveedores')}">
+                        <button class="nav-link module-toggle w-100 text-start d-flex justify-content-between px-4 py-3" type="button" data-bs-toggle="collapse" data-bs-target="#moduloLogistica" aria-expanded="false" aria-controls="moduloLogistica">LOGÍSTICA <span aria-hidden="true">⌄</span></button>
+                        <div class="collapse" id="moduloLogistica">
+                            <ul class="nav flex-column">
+                                <li th:if="${session.usuarioPerfil == 'administrador' or session.usuarioPermisos.contains('compras')}"><a class="nav-link text-white ps-5 py-2" href="/facturas">Compras de mercadería</a></li>
+                                <li th:if="${session.usuarioPerfil == 'administrador' or session.usuarioPermisos.contains('proveedores')}"><a class="nav-link text-white ps-5 py-2" href="/proveedores">Proveedores</a></li>
+                            </ul>
+                        </div>
+                    </li>
+                    <li class="nav-item" th:if="${session.usuarioPerfil == 'administrador' or session.usuarioPermisos.contains('catalogo') or session.usuarioPermisos.contains('kardex') or session.usuarioPermisos.contains('inventario_ajustes')}">
+                        <button class="nav-link module-toggle w-100 text-start d-flex justify-content-between px-4 py-3" type="button" data-bs-toggle="collapse" data-bs-target="#moduloAlmacen" aria-expanded="false" aria-controls="moduloAlmacen">ALMACÉN <span aria-hidden="true">⌄</span></button>
+                        <div class="collapse" id="moduloAlmacen">
+                            <ul class="nav flex-column">
+                                <li th:if="${session.usuarioPerfil == 'administrador' or session.usuarioPermisos.contains('catalogo')}"><a class="nav-link text-white ps-5 py-2" href="/catalogo">Catálogo</a></li>
+                                <li th:if="${session.usuarioPerfil == 'administrador' or session.usuarioPermisos.contains('kardex')}"><a class="nav-link text-white ps-5 py-2" href="/kardex">Kardex</a></li>
+                                <li th:if="${session.usuarioPerfil == 'administrador' or session.usuarioPermisos.contains('inventario_ajustes')}"><a class="nav-link text-white ps-5 py-2" href="/almacen/ajustes">Ajustes de inventario</a></li>
+                            </ul>
+                        </div>
+                    </li>
+                    <li class="nav-item" th:if="${session.usuarioPerfil == 'administrador' or session.usuarioPermisos.contains('caja')}">
+                        <button class="nav-link module-toggle w-100 text-start d-flex justify-content-between px-4 py-3" type="button" data-bs-toggle="collapse" data-bs-target="#moduloCaja" aria-expanded="false" aria-controls="moduloCaja">CAJA <span aria-hidden="true">⌄</span></button>
+                        <div class="collapse" id="moduloCaja">
+                            <ul class="nav flex-column">
+                                <li th:if="${session.usuarioPerfil == 'administrador' or session.usuarioPermisos.contains('caja')}"><a class="nav-link text-white ps-5 py-2" href="/caja">Cobros</a></li>
+                            </ul>
+                        </div>
+                    </li>
+                    <li class="nav-item mt-3 border-top border-secondary">
+                        <a class="nav-link text-white py-3 px-4" href="/logout">Cerrar sesión</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

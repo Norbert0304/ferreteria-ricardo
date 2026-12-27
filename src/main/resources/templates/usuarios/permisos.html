@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ferretería Ricardo | Permisos por perfil</title>
+    <link href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    <main class="container page-content">
+        <section class="work-header mb-4"><h1 class="h3 section-title mb-2">Permisos del perfil</h1><p class="mb-0 text-muted" th:text="${perfil.nombre}"></p></section>
+        <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
+        <section class="section-box p-4" th:if="${perfil.nombre == 'administrador'}">
+            <p class="mb-0">El administrador tiene acceso a todos los módulos.</p>
+        </section>
+        <section class="section-box p-4" th:if="${perfil.nombre != 'administrador'}">
+            <form action="/usuarios/perfiles/permisos" method="post" onsubmit="return confirm('¿Desea guardar los permisos de este perfil?')">
+                <input type="hidden" name="nombrePerfil" th:value="${perfil.nombre}">
+                <p class="text-muted">Los permisos seleccionados se aplican a todas las cuentas de este perfil.</p>
+                <div class="row g-3">
+                    <div class="col-md-6" th:each="modulo : ${modulos}">
+                        <div class="border rounded p-3 h-100">
+                            <h2 class="h6 mb-3" th:text="${modulo.key}"></h2>
+                            <div class="form-check mb-2" th:each="opcion : ${modulo.value}">
+                                <input class="form-check-input" type="checkbox" name="permisos" th:id="${'permiso-' + opcion.key}" th:value="${opcion.key}" th:checked="${permisos.contains(opcion.key)}">
+                                <label class="form-check-label" th:for="${'permiso-' + opcion.key}" th:text="${opcion.value}"></label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-4 text-end"><a href="/usuarios/perfiles" class="btn btn-outline-secondary">Cancelar</a> <button class="btn btn-primary" type="submit">Guardar permisos</button></div>
+            </form>
+        </section>
+    </main>
+    <script src="/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ferretería Ricardo | Catálogo</title>
+    <link href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+    <main class="container page-content">
+        <section class="work-header mb-4">
+            <div class="row align-items-center g-3">
+                <div class="col-lg-9">
+                    <h1 class="h3 section-title mb-2">Catálogo de productos</h1>
+                    <p class="mb-0 text-muted">Administra los productos base de Ferretería Ricardo con costo, precio de venta y stock disponible.</p>
+                </div>
+                <div class="col-lg-3 text-lg-end">
+                    <a href="/catalogo/nuevo" class="btn btn-outline-primary" th:if="${session.usuarioPerfil == 'administrador' or session.usuarioPermisos.contains('productos_editar')}">Nuevo producto</a>
+                </div>
+            </div>
+        </section>
+
+        <div class="alert alert-success" th:if="${mensaje}" th:text="${mensaje}"></div>
+        <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
+
+        <div class="row g-4">
+            <div class="col-12">
+                <section class="section-box p-4">
+                    <form class="row g-2 mb-4" action="/catalogo" method="get">
+                        <div class="col-md-9">
+                            <input class="form-control form-control-lg" type="text" name="buscar" th:value="${buscar}" placeholder="Buscar producto del catálogo">
+                        </div>
+                        <div class="col-md-3 d-grid">
+                            <button class="btn btn-primary btn-lg" type="submit">Buscar</button>
+                        </div>
+                    </form>
+
+                    <div class="table-responsive">
+                        <table class="table table-striped align-middle mb-0">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Descripción</th>
+                                    <th>Costo compra</th>
+                                    <th>Precio venta</th>
+                                    <th>Stock</th>
+                                    <th>Estado</th>
+                                    <th th:if="${session.usuarioPerfil == 'administrador' or session.usuarioPermisos.contains('productos_editar')}">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="producto : ${productosL}">
+                                    <td th:text="${producto.idproducto}"></td>
+                                    <td th:text="${producto.descripcion}"></td>
+                                    <td th:text="${'S/ ' + #numbers.formatDecimal(producto.costo, 1, 2)}"></td>
+                                    <td th:text="${'S/ ' + #numbers.formatDecimal(producto.precio, 1, 2)}"></td>
+                                    <td th:text="${producto.stock}"></td>
+                                    <td><span class="badge" th:classappend="${producto.estado == 'Activo' ? 'text-bg-success' : 'text-bg-secondary'}" th:text="${producto.estado}"></span></td>
+                                    <td th:if="${session.usuarioPerfil == 'administrador' or session.usuarioPermisos.contains('productos_editar')}">
+                                        <a class="btn btn-sm btn-outline-primary" th:href="${'/catalogo/editar/' + producto.idproducto}" onclick="return confirm('¿Desea editar este producto?')">Editar</a>
+                                        <form class="d-inline" method="post" th:action="${'/catalogo/estado/' + producto.idproducto}" onsubmit="return confirm('¿Desea cambiar el estado del producto?')">
+                                            <input type="hidden" name="estado" th:value="${producto.estado == 'Activo' ? 'Inactivo' : 'Activo'}">
+                                            <button class="btn btn-sm btn-outline-danger" type="submit" th:text="${producto.estado == 'Activo' ? 'Dar de baja' : 'Activar'}"></button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(productosL)}">
+                                    <td th:attr="colspan=${session.usuarioPerfil == 'administrador' or session.usuarioPermisos.contains('productos_editar') ? 7 : 6}" class="text-center text-muted">No hay productos registrados.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <script src="/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

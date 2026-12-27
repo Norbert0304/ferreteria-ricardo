@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ferretería Ricardo | Setear precios</title>
+    <link href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+    <main class="container page-content">
+        <section class="work-header mb-4">
+            <div class="row align-items-center g-3">
+                <div class="col-lg-8">
+                    <h1 class="h3 section-title mb-2">Setear precios de compra</h1>
+                    <p class="mb-0 text-muted">Los precios se setean solo para los productos enlistados con cantidad.</p>
+                </div>
+                <div class="col-lg-4 text-lg-end">
+                    <button type="submit" form="volverDatosCompra" class="btn btn-outline-primary">Volver a datos de compra</button>
+                    <a href="/facturas" class="btn btn-outline-secondary">Ver compras</a>
+                </div>
+            </div>
+        </section>
+
+        <form id="volverDatosCompra" action="/facturas/nueva" method="get">
+            <input type="hidden" name="numeroFactura" th:value="${numeroFactura}">
+            <input type="hidden" name="fechaFactura" th:value="${fechaFactura}">
+            <input type="hidden" name="proveedorId" th:value="${proveedorId}">
+            <th:block th:each="producto : ${productosSeleccionados}">
+                <input type="hidden" name="productoIds" th:value="${producto.idproducto}">
+                <input type="hidden" name="cantidades" th:value="${cantidadMap[producto.idproducto]}">
+                <input type="hidden" class="costos-retorno" name="costos" th:value="${costoMap[producto.idproducto] != null ? costoMap[producto.idproducto] : producto.costo}">
+                <input type="hidden" class="precios-retorno" name="preciosVenta" th:value="${precioMap[producto.idproducto] != null ? precioMap[producto.idproducto] : producto.precio}">
+            </th:block>
+        </form>
+
+        <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
+
+        <form action="/facturas/confirmar-precios" method="post" id="formSeteoPrecios">
+            <input type="hidden" name="numeroFactura" th:value="${numeroFactura}">
+            <input type="hidden" name="fechaFactura" th:value="${fechaFactura}">
+            <input type="hidden" name="proveedorId" th:value="${proveedorId}">
+            <input type="hidden" name="buscar" th:value="${buscar}">
+
+            <section class="section-box p-4 mb-4">
+                <h2 class="h5 section-title mb-3">Factura física</h2>
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <span class="small text-muted d-block">N° factura</span>
+                        <strong th:text="${numeroFactura}"></strong>
+                    </div>
+                    <div class="col-md-3">
+                        <span class="small text-muted d-block">Fecha</span>
+                        <strong th:text="${fechaFactura}"></strong>
+                    </div>
+                    <div class="col-md-3">
+                        <span class="small text-muted d-block">Proveedor</span>
+                        <strong th:text="${proveedor}"></strong>
+                    </div>
+                    <div class="col-md-3">
+                        <span class="small text-muted d-block">RUC</span>
+                        <strong th:text="${rucProveedor}"></strong>
+                    </div>
+                </div>
+            </section>
+
+            <section class="section-box p-4">
+                <div class="table-responsive">
+                    <table class="table table-striped align-middle mb-0">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Producto</th>
+                                <th>Cantidad</th>
+                                <th>Costo anterior</th>
+                                <th>Venta anterior</th>
+                                <th style="width: 170px;">Nuevo costo</th>
+                                <th style="width: 170px;">Nuevo precio venta</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="producto : ${productosSeleccionados}" th:attr="data-producto=${producto.descripcion},data-costo-anterior=${producto.costo},data-venta-anterior=${producto.precio}">
+                                <td>
+                                    <input type="hidden" name="productoIds" th:value="${producto.idproducto}">
+                                    <input type="hidden" name="cantidades" th:value="${cantidadMap[producto.idproducto]}">
+                                    <span th:text="${producto.descripcion}"></span>
+                                </td>
+                                <td th:text="${cantidadMap[producto.idproducto]}"></td>
+                                <td th:text="${'S/ ' + #numbers.formatDecimal(producto.costo, 1, 2)}"></td>
+                                <td th:text="${'S/ ' + #numbers.formatDecimal(producto.precio, 1, 2)}"></td>
+                                <td>
+                                    <input type="number" name="costos" class="form-control" min="0.01" step="0.01" th:value="${costoMap[producto.idproducto] != null && costoMap[producto.idproducto] > 0 ? costoMap[producto.idproducto] : producto.costo}" required>
+                                </td>
+                                <td>
+                                    <input type="number" name="preciosVenta" class="form-control" min="0.01" step="0.01" th:value="${precioMap[producto.idproducto] != null && precioMap[producto.idproducto] > 0 ? precioMap[producto.idproducto] : producto.precio}" required>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="mt-4 text-end">
+                    <button type="submit" class="btn btn-primary btn-lg">Confirmar precios</button>
+                </div>
+            </section>
+        </form>
+    </main>
+
+    <script src="/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.getElementById("formSeteoPrecios").addEventListener("submit", function (evento) {
+            const filas = document.querySelectorAll("tbody tr[data-producto]");
+
+            for (const fila of filas) {
+                const producto = fila.dataset.producto;
+                const costoAnterior = Number(fila.dataset.costoAnterior);
+                const ventaAnterior = Number(fila.dataset.ventaAnterior);
+                const nuevoCosto = Number(fila.querySelector('input[name="costos"]').value);
+                const nuevaVenta = Number(fila.querySelector('input[name="preciosVenta"]').value);
+
+                if (nuevoCosto !== costoAnterior) {
+                    const aceptarCosto = confirm("El costo de " + producto + " cambió de S/ " + costoAnterior.toFixed(2) + " a S/ " + nuevoCosto.toFixed(2) + ". ¿Desea usar este nuevo costo para la factura y actualizar el catálogo?");
+                    if (!aceptarCosto) {
+                        evento.preventDefault();
+                        return;
+                    }
+                }
+
+                if (nuevaVenta !== ventaAnterior) {
+                    const aceptarVenta = confirm("El precio de venta de " + producto + " cambió de S/ " + ventaAnterior.toFixed(2) + " a S/ " + nuevaVenta.toFixed(2) + ". ¿Desea actualizar el precio de venta?");
+                    if (!aceptarVenta) {
+                        evento.preventDefault();
+                        return;
+                    }
+                }
+            }
+
+            if (!confirm("¿Desea confirmar el seteo de precios?")) {
+                evento.preventDefault();
+            }
+        });
+        document.getElementById("volverDatosCompra").addEventListener("submit", function () {
+            const filas = document.querySelectorAll("#formSeteoPrecios tbody tr[data-producto]");
+            const costos = document.querySelectorAll("#volverDatosCompra .costos-retorno");
+            const precios = document.querySelectorAll("#volverDatosCompra .precios-retorno");
+            filas.forEach(function (fila, indice) {
+                costos[indice].value = fila.querySelector('input[name="costos"]').value;
+                precios[indice].value = fila.querySelector('input[name="preciosVenta"]').value;
+            });
+        });
+    </script>
+</body>
+</html>

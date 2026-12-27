@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ferretería Ricardo | Ventas</title>
+    <link href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+    <main class="container page-content">
+        <section class="work-header mb-4">
+            <div class="row align-items-center g-3">
+                <div class="col-lg-8">
+                    <h1 class="h3 section-title mb-2">Historial de ventas</h1>
+                    <p class="mb-0 text-muted">Consulta ventas, cobros y comprobantes.</p>
+                </div>
+                <div class="col-lg-4 text-lg-end">
+                    <a href="/ventas/nuevo" class="btn btn-primary" th:if="${session.usuarioPerfil == 'administrador' or session.usuarioPermisos.contains('ventas_editar')}">Nueva venta</a>
+                </div>
+            </div>
+        </section>
+
+        <div class="alert alert-success" th:if="${mensaje}" th:text="${mensaje}"></div>
+        <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
+
+        <section class="section-box p-4">
+            <div class="table-responsive">
+                <table class="table table-striped align-middle mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>ID</th>
+                            <th>Fecha</th>
+                            <th>Cliente</th>
+                            <th>Vendedor</th>
+                            <th>Estado</th>
+                            <th>Pago</th>
+                            <th>Total</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="pedido : ${pedidos}">
+                            <td th:text="${pedido.idpedido}"></td>
+                            <td th:text="${#temporals.format(pedido.fecha, 'dd/MM/yyyy HH:mm')}"></td>
+                            <td th:text="${pedido.cliente != null ? pedido.cliente.nombre : pedido.clienteHistorico}"></td>
+                            <td th:text="${pedido.vendedor != null ? pedido.vendedor.nombres + ' ' + pedido.vendedor.apellidos : pedido.vendedorHistorico}"></td>
+                            <td>
+                                <span class="badge badge-status" th:text="${pedido.estadoVisible}"></span>
+                                <small class="d-block text-muted" th:if="${pedido.estado == 'Cancelado' and pedido.fechaAnulacion != null}" th:text="${'Fecha de anulación: ' + #temporals.format(pedido.fechaAnulacion, 'dd/MM/yyyy HH:mm')}"></small>
+                                <small class="d-block text-muted" th:if="${pedido.estado == 'Cancelado' and pedido.usuarioAnulo != null and !pedido.usuarioAnulo.isBlank()}" th:text="${'Anuló: ' + pedido.usuarioAnulo}"></small>
+                                <small class="d-block text-muted" th:if="${pedido.estado == 'Cancelado' and pedido.motivoAnulacion != null and !pedido.motivoAnulacion.isBlank()}" th:text="${'Motivo: ' + pedido.motivoAnulacion}"></small>
+                                <small class="d-block text-muted" th:if="${pedido.estado == 'Cancelado' and pedido.fechaAnulacion == null and (pedido.usuarioAnulo == null or pedido.usuarioAnulo.isBlank()) and (pedido.motivoAnulacion == null or pedido.motivoAnulacion.isBlank())}">Detalle de anulación no disponible.</small>
+                            </td>
+                            <td><span class="badge" th:classappend="${pedido.estado == 'Cancelado' and pagos.containsKey(pedido.idpedido) ? 'text-bg-warning' : (pagos.containsKey(pedido.idpedido) ? 'text-bg-success' : 'text-bg-secondary')}" th:text="${pedido.estado == 'Cancelado' ? (pagos.containsKey(pedido.idpedido) ? 'Revisar pago' : 'No cobrada') : (pagos.containsKey(pedido.idpedido) ? 'Pagada' : 'Pendiente')}"></span></td>
+                            <td th:text="${'S/ ' + #numbers.formatDecimal(pedido.total, 1, 2)}"></td>
+                            <td class="text-nowrap">
+                                <a class="btn btn-sm btn-outline-primary" th:if="${pagos.containsKey(pedido.idpedido)}" th:href="${'/ventas/comprobante/' + pedido.idpedido + '/pdf'}" target="_blank">Ver / imprimir PDF</a>
+                                <a class="btn btn-sm btn-outline-secondary" th:if="${pagos.containsKey(pedido.idpedido)}" th:href="${'/ventas/comprobante/' + pedido.idpedido + '/descargar'}">Descargar PDF</a>
+                                <a class="btn btn-sm btn-outline-primary" th:if="${!pagos.containsKey(pedido.idpedido) and pedido.estado == 'Pendiente de pago' and (session.usuarioPerfil == 'administrador' or session.usuarioPermisos.contains('ventas_editar'))}" th:href="${'/ventas/editar/' + pedido.idpedido}">Revisar / cancelar</a>
+                                <a class="btn btn-sm btn-outline-info" th:if="${pedido.requiereEntrega and pedido.estado != 'ENTREGADO' and pedido.estado != 'Cancelado' and (session.usuarioPerfil == 'administrador' or session.usuarioPermisos.contains('ventas'))}" th:href="@{/ventas/entregas}">Seguimiento delivery</a>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(pedidos)}">
+                            <td colspan="8" class="text-center text-muted">No hay ventas registradas.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script src="/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
