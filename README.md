@@ -11,7 +11,7 @@
 
 Aplicación web de gestión interna para una ferretería: **ventas, compras, inventario (Kardex), caja, clientes, proveedores y control de acceso por perfiles**, desarrollada con **Java 25, Spring Boot 4, Spring MVC, Spring Data JPA/Hibernate, MySQL, Thymeleaf y Bootstrap 5**.
 
-> Proyecto académico desarrollado en equipo (Grupo 21) para el curso de **Marcos de Desarrollo Web** — Universidad Tecnológica del Perú (UTP), 2026.
+> Proyecto académico desarrollado para el curso de **Marcos de Desarrollo Web** — Universidad Tecnológica del Perú (UTP), 2026.
 
 ---
 
